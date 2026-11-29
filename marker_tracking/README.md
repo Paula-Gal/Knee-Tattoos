@@ -60,7 +60,24 @@ Texture paths may be absolute or relative to the preset JSON. Every referenced i
 
 The repository includes an optional OpenCV generator and `aruco_mikneesota_styles.json` preset. It generates 30 distinct `DICT_4X4_50` patterns (one for each possible left/right paper code); each one-leg-plus-pelvis model uses 17 of them. The preset uses 25 mm patches by default and 14 mm for the two heel sites because larger heel patches fail the surface-fit checks. These dimensions are configurable examples, not sizes specified by the paper.
 
-From the repository root, generate the pattern images and all four source-bound geometries:
+For a clean checkout, first build the four source exports (requires the SKEL model files and Blender):
+
+```powershell
+python run_pelvis_leg.py all
+```
+
+Then run the all-in-one commands from the repository root:
+
+```powershell
+python run_pelvis_leg_markers.py mikneesota all --render
+python run_pelvis_leg_markers.py aruco all --render
+```
+
+The first creates the bundled MiKneeSoTA placeholder-style scenes; the second makes the ArUco patterns if needed, generates separate ArUco geometry, then builds and renders the ArUco scenes. Use `--force` when regenerating existing outputs. A complete ArUco texture set is left unchanged; if it is incomplete, recreate it explicitly with `python scripts\generate_aruco_textures.py --force`.
+
+To run one case only, use (for example) `python run_pelvis_leg_markers.py aruco male right --render`. The layout/geometry generator still creates the four geometry files, so all four source NPZs are needed. Outputs are separate: default MiKneeSoTA style scenes and takes go under `output\pelvis\`; ArUco layouts, geometry, scenes, and takes go under `output\pelvis\aruco\`. The scene names end in `_mikneesota.blend` or `_aruco.blend` and do not replace the marker-free scenes. A take is a 46-frame PNG sequence with `camera.json` and geometric `ground_truth.csv`, not an MP4.
+
+For manual, component-by-component generation, create the texture assets and ArUco marker geometry with:
 
 ```powershell
 python scripts\generate_aruco_textures.py
@@ -69,23 +86,28 @@ python scripts\generate_mikneesota_markers.py `
   --output-dir output\pelvis\aruco
 ```
 
-The first command writes images under `marker_tracking\presets\textures`; use `--force` to replace existing patterns. For example, build and render the male-right marker scene (replace gender/side in the paths for another model):
+Then set the Blender executable (or substitute its full path) and run the importer for a plain scene or either marker style. These examples create distinct male-right scenes:
 
 ```powershell
-blender -b --python scripts\blender_import_pelvis_leg.py -- `
-  output\pelvis\pelvis_leg_anim_male_right.npz `
-  output\pelvis\aruco\pelvis_leg_male_right_aruco.blend `
-  --marker-geometry output\pelvis\aruco\markers_mikneesota_male_right.npz
-blender -b output\pelvis\aruco\pelvis_leg_male_right_aruco.blend `
-  --python marker_tracking\blender\export_take.py -- `
-  --output-dir output\pelvis\aruco\takes\male_right
+$blender = 'blender'
+& $blender '-b' '--python' 'scripts\blender_import_pelvis_leg.py' '--' `
+  'output\pelvis\pelvis_leg_anim_male_right.npz' `
+  'output\pelvis\pelvis_leg_male_right_no_markers_manual.blend'
+& $blender '-b' '--python' 'scripts\blender_import_pelvis_leg.py' '--' `
+  'output\pelvis\pelvis_leg_anim_male_right.npz' `
+  'output\pelvis\pelvis_leg_male_right_mikneesota_manual.blend' `
+  '--marker-geometry' 'output\pelvis\markers_mikneesota_male_right.npz'
+& $blender '-b' '--python' 'scripts\blender_import_pelvis_leg.py' '--' `
+  'output\pelvis\pelvis_leg_anim_male_right.npz' `
+  'output\pelvis\aruco\pelvis_leg_male_right_aruco_manual.blend' `
+  '--marker-geometry' 'output\pelvis\aruco\markers_mikneesota_male_right.npz'
 ```
 
-Open `output\pelvis\aruco\pelvis_leg_male_right_aruco.blend` and use Material Preview; zoom into the leg to inspect the square patterns. At the full-body camera framing the markers are small, as expected for skin patches. The take command writes 46 rendered PNG frames, `camera.json`, and geometric `ground_truth.csv`; it does not encode an MP4.
+Open either `.blend` in Blender and use Material Preview; zoom into the leg to inspect the textures, which are small at the full-body camera framing. The `run_pelvis_leg_markers.py` runner is preferable for routine use because it also checks/generates the style geometry and can render all selected cases.
 
-Ensure all four pelvis-leg NPZ exports exist, then run:
+To generate MiKneeSoTA-site geometry with the bundled placeholder style directly (all four pelvis-leg NPZ exports are required), run:
 
-```bash
+```powershell
 python scripts/generate_mikneesota_markers.py
 ```
 
@@ -95,10 +117,10 @@ The generated marker NPZ is then passed to the existing Blender importer as in t
 
 ## Generate animated marker geometry
 
-```bash
-python scripts/generate_marker_geometry.py \
-  --npz output/pelvis/pelvis_leg_anim_male_right.npz \
-  --layout output/pelvis/layout_shin_experiment_male_right.json
+```powershell
+python scripts\generate_marker_geometry.py `
+  --npz output\pelvis\pelvis_leg_anim_male_right.npz `
+  --layout output\pelvis\layout_shin_experiment_male_right.json
 ```
 
 The generator validates provenance and marker fields, fits a configurable odd-resolution surface grid (default `9 × 9`), and rejects patches that cross their declared pelvis/leg region, leave the skin, exceed the fit tolerance, or fold. Use `--grid-resolution` and `--fit-tolerance-m` to adjust the geometry checks. By default it writes `output/pelvis/markers_<layout>_<gender>_<side>.npz`; `--force` allows replacing an existing file.
@@ -107,15 +129,15 @@ The generator validates provenance and marker fields, fits a configurable odd-re
 
 Build a separate markerized scene; the regular pelvis-leg runner and its no-marker output remain unchanged:
 
-```bash
-blender -b --python scripts/blender_import_pelvis_leg.py -- \
-  output/pelvis/pelvis_leg_anim_male_right.npz \
-  output/pelvis/pelvis_leg_male_right_markers.blend \
-  --marker-geometry output/pelvis/markers_mikneesota_male_right.npz
-
-blender -b output/pelvis/pelvis_leg_male_right_markers.blend \
-  --python marker_tracking/blender/export_take.py -- \
-  --output-dir output/pelvis/takes/shin_experiment
+```powershell
+$blender = 'blender'
+& $blender '-b' '--python' 'scripts\blender_import_pelvis_leg.py' '--' `
+  'output\pelvis\pelvis_leg_anim_male_right.npz' `
+  'output\pelvis\pelvis_leg_male_right_mikneesota_manual.blend' `
+  '--marker-geometry' 'output\pelvis\markers_mikneesota_male_right.npz'
+& $blender '-b' 'output\pelvis\pelvis_leg_male_right_mikneesota_manual.blend' `
+  '--python' 'marker_tracking\blender\export_take.py' '--' `
+  '--output-dir' 'output\pelvis\takes\manual_male_right'
 ```
 
 The marker meshes use the same absolute shape keys and frame-to-pose mapping as `Skin`, with only a 0.1 mm display offset; ground truth remains on the true surface. The Blender material applies UV-space square/circle masks independently of the input image alpha, or uses the supplied texture alpha for `texture_alpha`; the Blender objects retain marker family and shape metadata. Render/export requires the exact experimental timeline (do not build with `--visual`). Each take contains `rgb/frame_0000.png` onward, `camera.json` with intrinsics/extrinsics and source metadata, and `ground_truth.csv` with one row per frame/marker. Its common `frame`, `time_s`, `marker_id`, `u_px`, `v_px`, `x_m`, `y_m`, and `z_m` fields follow the tracking table's naming and camera coordinate convention; the remaining columns contain four camera-space corners and the camera-space normal. `marker_tracking.table` remains the observation CSV contract, including its `detected` and `valid` flags; this geometric ground-truth file does not fabricate detector observations.
@@ -125,6 +147,7 @@ The marker meshes use the same absolute shape keys and frame-to-pose mapping as 
 - `layout.py` and `anchors.py`: versioned layouts, mesh provenance, patch fitting, and per-pose barycentric evaluation.
 - `paper_layout.py`: MiKneeSoTA table definitions and approximate, region-constrained surface proxy placement.
 - `scripts/generate_mikneesota_markers.py`: creates all four paper-preset layouts and animated geometry files.
+- `run_pelvis_leg_markers.py`: builds separate MiKneeSoTA-style or ArUco marker scenes and optionally renders their takes.
 - `scripts/generate_aruco_textures.py` and `presets/aruco_mikneesota_styles.json`: generate and assign the optional distinct ArUco patterns.
 - `blender/place_markers.py`: interactive surface picker and marker preview.
 - `blender/export_take.py`: rendered frames, camera metadata, and camera-space geometry ground truth.
