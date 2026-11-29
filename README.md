@@ -126,45 +126,39 @@ Each case selects the pelvis and one complete leg from SKEL and uses the same 46
 
 ## Generate and render skin markers
 
-The marker workflow automatically places 17 MiKneeSoTA Table 1 site proxies on each SKEL pelvis-plus-one-leg mesh (four pelvis sites and 13 sites for the selected leg); no Blender picking is required. The paper describes anatomical locations rather than coordinates on these meshes, so the generated anchors are approximations, not exact clinical placements. Marker appearance is independent of the sites: a style preset can assign a texture family, shape, size, and rotation to each site. The patches conform to the animated skin and their positions are exported as geometric ground truth.
+The marker workflow automatically maps 17 MiKneeSoTA Table 1 sites to approximate locations on each pelvis-plus-one-leg SKEL mesh; Blender picking is not required. The paper describes anatomical sites but supplies no coordinates on these meshes, so these are rough placement proxies, not exact clinical locations. Marker family and appearance are configurable independently of those sites.
 
-From the repository root, first generate the four animated pelvis-leg source exports (requires the SKEL models and Python dependencies from [Setup](#setup)):
+Run the following from the repository root after installing `requirements.txt`, downloading the licensed SKEL models, and ensuring Blender is on `PATH` or configured through `BLENDER`. These commands build three separate scene types: plain (no markers), MiKneeSoTA-site markers with the bundled placeholder appearance, and square ArUco markers.
+
+### 1. Plain animated pelvis + leg (no markers)
 
 ```powershell
 python run_pelvis_leg.py all
 ```
 
-For the bundled placeholder styles, generate the four layouts and marker geometries with:
+For one case, use `python run_pelvis_leg.py male left`. This runs export → validation → Blender build and creates `output\pelvis\pelvis_leg_<gender>_<side>.blend` plus its source `.npz`. This regular scene contains no marker objects. Do not use `--visual` when you intend to render marker ground truth; that option changes the frame-to-pose timeline. To replace existing scenes, add `--force`.
+
+### 2. MiKneeSoTA sites with the bundled marker appearance
 
 ```powershell
-python scripts\generate_mikneesota_markers.py
+python run_pelvis_leg_markers.py mikneesota all --render
 ```
 
-To use distinct square ArUco patterns instead, generate their PNG files and use the ArUco preset:
+For one scene, use `python run_pelvis_leg_markers.py mikneesota male left --render`. It generates the four source-bound site layouts and marker geometries, builds distinct markerized `.blend` files, then renders the selected take(s). The geometry generator makes all four geometry sets even when only one scene is selected, so all four source `.npz` exports must exist first. On a clean checkout, the plain command above creates them.
+
+The default MiKneeSoTA style is only a visible placeholder (mostly circular/disc-like, with configured shape overrides); it is not an actual coded or retroreflective marker pattern. Outputs are saved under `output\pelvis\`: layouts and geometry as `mikneesota_layout_<gender>_<side>.json` and `markers_mikneesota_<gender>_<side>.npz`, scenes as `pelvis_leg_<gender>_<side>_mikneesota.blend`, and takes under `takes\<gender>_<side>\`.
+
+### 3. Square ArUco markers
 
 ```powershell
-python scripts\generate_aruco_textures.py
-python scripts\generate_mikneesota_markers.py `
-  --style-preset marker_tracking\presets\aruco_mikneesota_styles.json `
-  --output-dir output\pelvis\aruco
+python run_pelvis_leg_markers.py aruco all --render
 ```
 
-The texture generator writes 30 `DICT_4X4_50` images under `marker_tracking\presets\textures`; those generated PNGs need not be committed because the script recreates them. The style preset maps the site codes to the images. To use STAG or other patterns, provide the image files and a style JSON of your own. See [`marker_tracking/README.md`](marker_tracking/README.md#configure-marker-styles) for the preset fields and shape options. Do not generate into the same output directory twice unless you pass `--force` to replace the existing files.
+For one scene, use `python run_pelvis_leg_markers.py aruco male left --render`. If the 30 pattern images are absent, the runner creates them using `DICT_4X4_50`, then generates marker geometry from `marker_tracking\presets\aruco_mikneesota_styles.json`, builds the markerized scene(s), and renders the take(s). ArUco outputs stay separate under `output\pelvis\aruco\`, with scene names `pelvis_leg_<gender>_<side>_aruco.blend`; the generated PNG source assets are in `marker_tracking\presets\textures\` and can be recreated with `python scripts\generate_aruco_textures.py`.
 
-To build a separate markerized Blender scene and render the male-right ArUco example (set `$blender` to the Blender executable or its full path):
+The runner does not overwrite generated layouts, geometry, scenes, or take files unless `--force` is supplied. For example, rerun either marker workflow with `--force` to regenerate its outputs. A complete existing ArUco texture set is kept as-is; if that set is incomplete, regenerate it explicitly with `python scripts\generate_aruco_textures.py --force`.
 
-```powershell
-$blender = 'blender'
-& $blender '-b' '--python' 'scripts\blender_import_pelvis_leg.py' '--' `
-  'output\pelvis\pelvis_leg_anim_male_right.npz' `
-  'output\pelvis\aruco\pelvis_leg_male_right_aruco.blend' `
-  '--marker-geometry' 'output\pelvis\aruco\markers_mikneesota_male_right.npz'
-& $blender '-b' 'output\pelvis\aruco\pelvis_leg_male_right_aruco.blend' `
-  '--python' 'marker_tracking\blender\export_take.py' '--' `
-  '--output-dir' 'output\pelvis\aruco\takes\male_right'
-```
-
-Replace `male_right` with `male_left`, `female_right`, or `female_left` to build and render another model. Open the resulting `.blend` in Blender and use Material Preview to inspect the markers; zoom in because they are small at the full-body camera framing. Each take contains 46 rendered PNG frames, `camera.json`, and `ground_truth.csv`; it does not create an MP4. The regular `run_pelvis_leg.py` scene remains marker-free. See [`marker_tracking/README.md`](marker_tracking/README.md) for attachment details, geometry generation options, and the complete rendering workflow.
+Both marker workflows use the same skin-attached geometry and MiKneeSoTA site proxies; only the configured marker textures/shapes differ. Open a markerized `.blend` and switch the viewport to **Material Preview** to inspect the patterns. Rendering creates a 46-frame PNG sequence, `camera.json`, and geometric `ground_truth.csv`—not an MP4. For direct component commands, custom style presets, shape options, and attachment details, see [`marker_tracking/README.md`](marker_tracking/README.md).
 
 ## References
 
