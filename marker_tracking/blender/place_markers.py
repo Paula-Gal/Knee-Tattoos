@@ -205,7 +205,7 @@ class MARKER_UL_entries(bpy.types.UIList):
 
 
 class VIEW3D_OT_pick_marker_anchor(bpy.types.Operator):
-    bl_idname = 'view3d.pick_marker_anchor'
+    bl_idname = 'marker_picker.pick_anchor'
     bl_label = 'Pick Marker Center'
     bl_description = 'Click a leg-only skin face to record its exact barycentric center'
 
@@ -270,7 +270,7 @@ class VIEW3D_OT_pick_marker_anchor(bpy.types.Operator):
 
 
 class MARKER_OT_set_reference_pose(bpy.types.Operator):
-    bl_idname = 'marker.set_reference_pose'
+    bl_idname = 'marker_picker.set_reference_pose'
     bl_label = 'Set Reference Pose'
 
     def execute(self, context):
@@ -294,7 +294,7 @@ class MARKER_OT_set_reference_pose(bpy.types.Operator):
 
 
 class MARKER_OT_preview(bpy.types.Operator):
-    bl_idname = 'marker.preview'
+    bl_idname = 'marker_picker.preview'
     bl_label = 'Preview Marker'
 
     def execute(self, context):
@@ -309,7 +309,7 @@ class MARKER_OT_preview(bpy.types.Operator):
 
 
 class MARKER_OT_add(bpy.types.Operator):
-    bl_idname = 'marker.add'
+    bl_idname = 'marker_picker.add'
     bl_label = 'Add Marker to Layout'
 
     def execute(self, context):
@@ -335,7 +335,7 @@ class MARKER_OT_add(bpy.types.Operator):
 
 
 class MARKER_OT_remove(bpy.types.Operator):
-    bl_idname = 'marker.remove'
+    bl_idname = 'marker_picker.remove'
     bl_label = 'Remove Marker'
 
     def execute(self, context):
@@ -348,7 +348,7 @@ class MARKER_OT_remove(bpy.types.Operator):
 
 
 class MARKER_OT_save(bpy.types.Operator):
-    bl_idname = 'marker.save_layout'
+    bl_idname = 'marker_picker.save_layout'
     bl_label = 'Save Marker Layout'
 
     def execute(self, context):
@@ -381,8 +381,8 @@ class VIEW3D_PT_marker_placement(bpy.types.Panel):
         scene = context.scene
         layout.label(text=f'{SOURCE["gender"]} {SOURCE["side"]} leg')
         layout.prop(scene, 'marker_reference_pose')
-        layout.operator('marker.set_reference_pose')
-        layout.operator('view3d.pick_marker_anchor', icon='EYEDROPPER')
+        layout.operator('marker_picker.set_reference_pose')
+        layout.operator('marker_picker.pick_anchor', icon='EYEDROPPER')
         if scene.marker_pick_valid:
             layout.label(text=f'Face {scene.marker_pick_face}; bary {tuple(round(v, 3) for v in scene.marker_pick_bary)}')
         box = layout.box()
@@ -392,12 +392,12 @@ class VIEW3D_PT_marker_placement(bpy.types.Panel):
         box.prop(scene, 'marker_rotation_deg')
         box.prop(scene, 'marker_texture')
         row = box.row(align=True)
-        row.operator('marker.preview', icon='IMAGE_DATA')
-        row.operator('marker.add', icon='ADD')
+        row.operator('marker_picker.preview', icon='IMAGE_DATA')
+        row.operator('marker_picker.add', icon='ADD')
         layout.template_list('MARKER_UL_entries', '', scene, 'marker_entries', scene, 'marker_entry_index', rows=3)
-        layout.operator('marker.remove', icon='REMOVE')
+        layout.operator('marker_picker.remove', icon='REMOVE')
         layout.prop(scene, 'marker_output_path')
-        layout.operator('marker.save_layout', icon='FILE_TICK')
+        layout.operator('marker_picker.save_layout', icon='FILE_TICK')
 
 
 CLASSES = (
